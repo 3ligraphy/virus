@@ -1,5 +1,5 @@
 <section class="band" id="rewards"><div class="wrap">
- <h2>التحديات والمكافآت</h2>
+ <span class="exp"><b>Exp. 06</b>تجربة 06 · النتائج</span><br><h2>التحديات والمكافآت</h2>
  <div class="tasks">
   <div><p class="lead">اجمع 150 نقطة لتحصل على شارة «حارس المدينة». نقاطك محفوظة في هذا المتصفح فقط.</p>
    <div id="taskList"></div>
@@ -17,18 +17,24 @@
 
   const list = document.getElementById('taskList')!, badge = document.getElementById('badge')!, nm = document.getElementById('nm') as HTMLInputElement;
 
+  // a round rubber stamp; before it is earned, a pencil outline with a progress arc
   function shield(pts: number, name: string) {
     const got = pts >= BADGE_AT, f = Math.min(1, pts / BADGE_AT);
-    const c = got ? '#3ee08f' : '#4fb3ff', h = 200 * f;
-    return `<svg viewBox="0 0 240 290" role="img" aria-label="${got ? 'شارة حارس المدينة' : 'تقدمك نحو الشارة'}">
-      <defs><clipPath id="sc"><path d="M120 12 222 52v78c0 76-46 124-102 146C64 254 18 206 18 130V52z"/></clipPath>
-      <linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}"/><stop offset="1" stop-color="${got ? '#1b8f57' : '#2b6fa8'}"/></linearGradient></defs>
-      <path d="M120 12 222 52v78c0 76-46 124-102 146C64 254 18 206 18 130V52z" fill="#112a33" stroke="${c}" stroke-width="4"/>
-      <rect x="0" y="${276 - h}" width="240" height="${h}" fill="url(#sg)" clip-path="url(#sc)" opacity=".9"/>
-      <g fill="#071318" opacity=".85"><rect x="78" y="118" width="18" height="50"/><rect x="104" y="96" width="18" height="72"/><rect x="130" y="110" width="18" height="58"/><rect x="156" y="128" width="12" height="40"/></g>
-      <text x="120" y="208" text-anchor="middle" style="font:700 22px 'Readex Pro';fill:#e8f4f2">${got ? 'حارس المدينة' : `${pts} / ${BADGE_AT}`}</text>
-      <text x="120" y="236" text-anchor="middle" style="font:500 15px 'IBM Plex Sans Arabic';fill:#e8f4f2">${got ? esc(name || 'اكتب اسمك') : 'نقطة'}</text></svg>
-      <p class="note">${got ? 'مبروك! خذ لقطة شاشة للشارة.' : `باقٍ ${BADGE_AT - pts} نقطة.`}</p>`;
+    const ink = got ? '#0f7c7c' : '#8a8578', C = 2 * Math.PI * 104;
+    const skyline = '<path d="M74 150h92v-6h-8v-30h-14v18h-10v-36h-16v24h-10v-14h-14v26h-8v12h-12z" fill="' + (got ? '#0f7c7c' : '#cfc6b4') + '"/>'
+      + '<path d="M120 64l26 10v14c0 15-9 24-26 30-17-6-26-15-26-30V74z" fill="none" stroke="' + (got ? '#d7263d' : '#8a8578') + '" stroke-width="4"/>';
+    return `<svg viewBox="0 0 240 260" role="img" aria-label="${got ? 'ختم حارس المدينة' : 'تقدمك نحو ختم حارس المدينة'}">
+      <defs><path id="ring" d="M120 120m-86 0a86 86 0 1 1 172 0a86 86 0 1 1 -172 0"/></defs>
+      <g transform="rotate(${got ? -8 : 0} 120 120)" opacity="${got ? 0.92 : 1}">
+        <circle cx="120" cy="120" r="104" fill="none" stroke="${got ? ink : '#cfc6b4'}" stroke-width="${got ? 6 : 3}" ${got ? '' : 'stroke-dasharray="6 6"'}/>
+        ${got ? '' : `<circle cx="120" cy="120" r="104" fill="none" stroke="#0f7c7c" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(C * f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 120 120)"/>`}
+        <circle cx="120" cy="120" r="70" fill="none" stroke="${ink}" stroke-width="2.5"/>
+        <text style="font:700 17px 'Noto Kufi Arabic';fill:${ink}"><textPath href="#ring" startOffset="25%" text-anchor="middle">حارس المدينة</textPath></text>
+        <text style="font:600 13px 'Noto Kufi Arabic';fill:${ink}"><textPath href="#ring" startOffset="75%" text-anchor="middle">درع المدينة · 2026</textPath></text>
+        ${skyline}
+        <text x="120" y="176" text-anchor="middle" style="font:700 ${got ? 15 : 18}px 'Noto Kufi Arabic';fill:${got ? '#1b1b1b' : '#5f5a50'}">${got ? esc(name || 'اكتب اسمك') : `${pts} / ${BADGE_AT}`}</text>
+      </g></svg>
+      <p class="note">${got ? 'مبروك! حصلت على ختم حارس المدينة. خذ لقطة شاشة له.' : `باقٍ ${BADGE_AT - pts} نقطة على الختم.`}</p>`;
   }
 
   function render() {

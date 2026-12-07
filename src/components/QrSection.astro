@@ -1,7 +1,7 @@
 <section class="band alt" id="qr"><div class="wrap">
  <div class="qr">
   <div class="code" id="qrBox" role="img" aria-label="رمز QR لرابط الموقع"></div>
-  <div><h2>من الماكيت إلى الشاشة</h2>
+  <div><span class="exp"><b>Exp. 07</b>تجربة 07 · الربط</span><br><h2>من الماكيت إلى الشاشة</h2>
    <p class="lead">اطبع هذا الرمز بعرض 5 سم على الأقل وألصقه على حافة الماكيت. يمسحه عضو اللجنة بالهاتف فيفتح المحاكي مباشرة.</p>
    <label for="qrU" class="note">رابط الموقع</label>
    <div class="btns"><input type="text" id="qrU" dir="ltr" style="flex:1"><button class="btn" id="qrCopy">نسخ الرمز SVG</button></div>
@@ -19,7 +19,7 @@
   async function draw() {
     const v = input.value.trim();
     if (!v) { box.textContent = ''; svg = ''; return; }
-    try { svg = await QRCode.toString(v, { type: 'svg', errorCorrectionLevel: 'M', margin: 1, color: { dark: '#071318', light: '#ffffff' } }); box.innerHTML = svg; }
+    try { svg = await QRCode.toString(v, { type: 'svg', errorCorrectionLevel: 'M', margin: 1, color: { dark: '#1b1b1b', light: '#ffffff' } }); box.innerHTML = svg; }
     catch { box.textContent = 'الرابط طويل جدًا'; svg = ''; }
   }
   input.addEventListener('input', draw);

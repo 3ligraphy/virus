@@ -23,26 +23,27 @@ export function drawChart(svg: SVGSVGElement, live: DayStat[], base: DayStat[] |
   for (let k = 0; k <= 4; k++) {
     if (narrow && k % 2) continue;
     const v = (top / 4) * k, y = Y(v);
-    s += `<line x1="${L}" x2="${W - Rm}" y1="${y}" y2="${y}" stroke="#1d3a44"/>`;
+    s += `<line x1="${L}" x2="${W - Rm}" y1="${y}" y2="${y}" stroke="#d8d0bf"/>`;
     s += `<text x="${L - 6}" y="${y + 4}" text-anchor="end">${Math.round(v)}</text>`;
   }
   const step = narrow ? 30 : 10;
   for (let d = 0; d < days; d += step) s += `<text x="${X(d)}" y="${H - 6}" text-anchor="middle">${d}</text>`;
   s += `<text x="${W - Rm}" y="${H - 6}" text-anchor="end">يوم</text>`;
   // infected
-  if (base) s += `<path d="${line(base, (d) => d.i, Y)}" fill="none" stroke="#9cb8bd" stroke-width="2" stroke-dasharray="6 5"/>`;
+  if (base) s += `<path d="${line(base, (d) => d.i, Y)}" fill="none" stroke="#8a8578" stroke-width="2" stroke-dasharray="6 5"/>`;
   if (live.length > 1) {
     const p = line(live, (d) => d.i, Y);
-    s += `<path d="${p}L${X(Math.min(live.length, days) - 1)},${Y(0)}L${X(0)},${Y(0)}Z" fill="rgba(255,84,104,.18)"/>`;
-    s += `<path d="${p}" fill="none" stroke="#ff5468" stroke-width="2.5"/>`;
+    s += `<path d="${p}L${X(Math.min(live.length, days) - 1)},${Y(0)}L${X(0)},${Y(0)}Z" fill="rgba(215,38,61,.1)"/>`;
+    s += `<path d="${p}" fill="none" stroke="#1b1b1b" stroke-width="2.5" stroke-linejoin="round"/>`;
   }
-  s += `<text x="${L + 6}" y="${T + 12}" text-anchor="start" style="fill:#e8f4f2">مصابون الآن من ${N}</text>`;
+  s += `<text x="${L + 6}" y="${T + 12}" text-anchor="start" style="fill:#1b1b1b">مصابون الآن من ${N}</text>`;
   // hospital panel
-  s += `<line x1="${L}" x2="${W - Rm}" y1="${Y2(0)}" y2="${Y2(0)}" stroke="#1d3a44"/>`;
-  s += `<line x1="${L}" x2="${W - Rm}" y1="${Y2(BEDS)}" y2="${Y2(BEDS)}" stroke="#ffb547" stroke-dasharray="3 4"/>`;
-  s += `<text x="${L - 6}" y="${Y2(BEDS) + 4}" text-anchor="end" style="fill:#ffb547">${BEDS}</text>`;
-  if (base) s += `<path d="${line(base, (d) => d.h + d.w, Y2)}" fill="none" stroke="#9cb8bd" stroke-width="1.5" stroke-dasharray="6 5"/>`;
-  if (live.length > 1) s += `<path d="${line(live, (d) => d.h + d.w, Y2)}" fill="none" stroke="#ffb547" stroke-width="2.5"/>`;
-  s += `<text x="${L + 6}" y="${y2top + 4}" text-anchor="start" style="fill:#e8f4f2">يحتاجون سريرًا · الخط المتقطع = ${BEDS} سريرًا</text>`;
+  s += `<line x1="${L}" x2="${W - Rm}" y1="${Y2(0)}" y2="${Y2(0)}" stroke="#1b1b1b"/>`;
+  s += `<line x1="${L}" x2="${W - Rm}" y1="${Y2(BEDS)}" y2="${Y2(BEDS)}" stroke="#d7263d" stroke-width="1.5" stroke-dasharray="6 4"/>`;
+  s += `<text x="${L - 6}" y="${Y2(BEDS) + 4}" text-anchor="end" style="fill:#d7263d">${BEDS}</text>`;
+  if (base) s += `<path d="${line(base, (d) => d.h + d.w, Y2)}" fill="none" stroke="#8a8578" stroke-width="1.5" stroke-dasharray="6 5"/>`;
+  if (live.length > 1) s += `<path d="${line(live, (d) => d.h + d.w, Y2)}" fill="none" stroke="#8a6200" stroke-width="2.5"/>`;
+  s += `<text x="${L + 6}" y="${y2top + 4}" text-anchor="start" style="fill:#1b1b1b">يحتاجون سريرًا · الخط الأحمر المتقطع = ${BEDS} سريرًا</text>`;
+  s += `<line x1="${L}" x2="${L}" y1="${T}" y2="${T + h1}" stroke="#1b1b1b"/><line x1="${L}" x2="${W - Rm}" y1="${T + h1}" y2="${T + h1}" stroke="#1b1b1b"/>`;
   svg.innerHTML = s;
 }

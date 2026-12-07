@@ -1,8 +1,8 @@
 <section class="band" id="sim"><div class="wrap">
  <div class="hero">
-  <div><h1>درع المدينة: شاهد العدوى تنتشر، ثم أوقفها</h1>
+  <div><span class="exp"><b>Exp. 01</b>تجربة 01 · المحاكي</span><h1>درع المدينة: شاهد العدوى تنتشر، ثم أوقفها</h1>
   <p class="lead">مدينة الماكيت نفسها، لكن بـ400 ساكن بدل 30. فعّل وسائل الوقاية وراقب كيف تتغير الإصابات وضغط المستشفى. اسحب لتدوير المدينة.</p></div>
-  <div class="tag"><span class="chip"><i style="background:var(--ok)"></i>سليم</span><span class="chip"><i style="background:var(--sh)"></i>مُطعَّم</span><span class="chip"><i style="background:var(--inf)"></i>مصاب</span><span class="chip"><i style="background:var(--hos)"></i>ينتظر سريرًا</span><span class="chip"><i style="background:var(--rec)"></i>متعافٍ</span></div>
+  <div class="tag" aria-label="مفتاح الألوان"><span class="chip"><i style="background:var(--ok)"></i>سليم</span><span class="chip"><i style="background:var(--sh)"></i>مُطعَّم</span><span class="chip"><i style="background:var(--inf)"></i>مصاب</span><span class="chip"><i style="background:var(--hos)"></i>ينتظر سريرًا</span><span class="chip"><i style="background:var(--rec)"></i>متعافٍ</span></div>
  </div>
  <div class="lab">
   <div class="stage" id="stage">
@@ -20,10 +20,12 @@
    <p class="note" style="margin:0" id="simNote">تغيير أي إعداد يعيد المحاكاة من اليوم 0 بنفس السكان.</p>
   </div>
  </div>
+ <p class="figcap"><b>Fig. 1</b>شكل 1: نموذج المدينة ثلاثي الأبعاد. كل دبوس ساكن، ولونه حالته الصحية. القبة الشفافة تقوى كلما زادت إجراءات الوقاية.</p>
  <div class="lab" style="margin-top:16px">
   <div class="panel">
    <div class="row"><h3 id="chT">منحنى الإصابات اليومي</h3><span class="note" id="chL"></span></div>
    <div class="fig" style="min-height:260px"><svg id="chart" role="img" aria-label="منحنى عدد المصابين يوميًا مع خط سعة المستشفى"></svg></div>
+   <p class="figcap" style="margin-bottom:0"><b>Fig. 2</b>شكل 2: المصابون يوميًا (أعلى) والمحتاجون إلى سرير مقابل 12 سريرًا (أسفل).</p>
   </div>
   <div class="panel">
    <h3>سعة المستشفى: 12 سريرًا</h3>
@@ -101,7 +103,7 @@
     $('hH').textContent = `${c.h}/${BEDS}`;
     const need = c.h + c.w;
     $('hMeter').style.width = `${Math.min(100, (need / BEDS) * 100)}%`;
-    $('hMeter').style.background = c.w > 0 ? 'var(--inf)' : 'var(--hos)';
+    $('hMeter').style.background = c.w > 0 ? 'repeating-linear-gradient(-45deg,var(--red) 0 6px,#e8576a 6px 12px)' : '';
     $('hTxt').textContent = c.w > 0
       ? `المستشفى ممتلئ: ${c.h} في الأسرّة و${c.w} ينتظرون سريرًا.`
       : need > 0 ? `${need} من ${BEDS} أسرّة مشغولة.` : city.done() ? `انتهت الموجة بعد ${d} يومًا: أُصيب ${city.total} من ${N}.` : 'لا يوجد ضغط على المستشفى.';

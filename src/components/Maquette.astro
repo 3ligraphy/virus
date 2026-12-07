@@ -1,13 +1,13 @@
 <section class="band alt" id="maquette"><div class="wrap">
- <h2>الماكيت الرقمي: 30 ساكنًا وزهر نرد</h2>
+ <span class="exp"><b>Exp. 03</b>تجربة 03 · الماكيت</span><br><h2>الماكيت الرقمي: 30 ساكنًا وزهر نرد</h2>
  <p class="lead">نفس تجربة لوح الفلين 60×80 سم. في كل جولة يرمي كل ساكن سليم يجاور مصابًا زهر النرد. اليسار بلا وقاية، واليمين بالتطعيم والكمامات والتباعد.</p>
  <div class="rules"><div><b>3 إلى 6</b>بدون حماية: فرصة العدوى 4 من 6</div><div><b>5 أو 6</b>مع كمامة: فرصة 2 من 6</div><div><b>6 فقط</b>مع درع التطعيم: فرصة 1 من 6</div></div>
  <div class="two">
-  <div><div class="row"><h3>التجربة 1: بدون وقاية</h3><span class="chip" id="lCnt">1 مصاب</span></div><div class="board l" id="bL"></div></div>
-  <div><div class="row"><h3>التجربة 2: مع الوقاية</h3><span class="chip" id="rCnt">1 مصاب</span></div><div class="board r" id="bR"></div><p class="note">التباعد هنا يعني أن العدوى تنتقل للجار الملاصق أفقيًا أو رأسيًا فقط، لا القطري.</p></div>
+  <div><div class="row"><h3>التجربة 1: بدون وقاية</h3><span class="stamp" id="lCnt">1 مصاب</span></div><div class="board l" id="bL"></div></div>
+  <div><div class="row"><h3>التجربة 2: مع الوقاية</h3><span class="stamp t" id="rCnt">1 مصاب</span></div><div class="board r" id="bR"></div><p class="note">التباعد هنا يعني أن العدوى تنتقل للجار الملاصق أفقيًا أو رأسيًا فقط، لا القطري.</p></div>
  </div>
  <div class="two" style="align-items:center">
-  <div class="btns" style="align-items:center"><div class="dice" id="dice" aria-hidden="true">6</div><button class="btn pri" id="roll">ارمِ الجولة 1</button><button class="btn" id="mReset">ابدأ من جديد</button></div>
+  <div class="btns" style="align-items:center"><div class="dice" id="dice" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><button class="btn pri" id="roll">ارمِ الجولة 1</button><button class="btn" id="mReset">ابدأ من جديد</button></div>
   <div class="scroll"><table class="tally"><thead><tr><th>عدد المصابين</th><th>البداية</th><th>جولة 1</th><th>جولة 2</th><th>جولة 3</th></tr></thead><tbody><tr><td style="color:var(--inf)">بدون وقاية</td><td id="t00">1</td><td id="t01">–</td><td id="t02">–</td><td id="t03">–</td></tr><tr><td style="color:var(--sh)">مع الوقاية</td><td id="t10">1</td><td id="t11">–</td><td id="t12">–</td><td id="t13">–</td></tr></tbody></table></div>
  </div>
  <p class="note" id="mMsg" style="margin-top:12px">مستشفى الماكيت يتسع لـ5 حالات. إذا زاد المصابون عن 5 تظهر قائمة انتظار.</p>
@@ -69,13 +69,16 @@
   }
 
   const dice = document.getElementById('dice')!;
+  const PIPS = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
+  const face = (n: number) => dice.querySelectorAll('i').forEach((el, k) => el.classList.toggle('on', PIPS[n].includes(k)));
+  face(6);
   document.getElementById('roll')!.addEventListener('click', async () => {
     if (busy || round >= 3) return;
     busy = true;
-    if (!reduced) for (let k = 0; k < 8; k++) { dice.textContent = String(1 + Math.floor(Math.random() * 6)); await new Promise((r) => setTimeout(r, 70)); }
+    if (!reduced) for (let k = 0; k < 8; k++) { face(1 + Math.floor(Math.random() * 6)); await new Promise((r) => setTimeout(r, 70)); }
     round++;
     const a = play(L, true), b = play(Rr, false);
-    dice.textContent = String(1 + Math.floor(Math.random() * 6));
+    face(1 + Math.floor(Math.random() * 6));
     hist[0].push(a); hist[1].push(b);
     cell(0, round).textContent = String(a); cell(1, round).textContent = String(b);
     draw();
