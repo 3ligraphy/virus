@@ -1,0 +1,101 @@
+<section class="band" id="rumors"><div class="wrap">
+ <h2>كاشف الشائعات: صح ولا شائعة؟</h2>
+ <p class="lead">اقرأ المعلومة واحكم عليها. كل إجابة صحيحة من أول محاولة تمنحك 10 نقاط، ومعها شرح مبسط ومصدر موثوق.</p>
+ <div class="quiz">
+  <div class="card" id="qCard" aria-live="polite"></div>
+  <div class="panel">
+   <h3>اسأل الكاشف الذكي</h3>
+   <p class="note">سمعت معلومة صحية على وسائل التواصل؟ اكتبها ليقيّمها الذكاء الاصطناعي، ونبحث لك عن تدقيقات منشورة لها.</p>
+   <label for="aiQ" class="note">المعلومة</label>
+   <textarea id="aiQ" maxlength="300">شرب الماء الساخن كل ربع ساعة يقتل الفيروسات في الحلق</textarea>
+   <div class="btns" style="margin-top:8px"><button class="btn pri" id="aiGo">افحص المعلومة</button></div>
+   <div class="ai" id="aiOut">الإجابة ستظهر هنا.</div>
+   <div id="fcOut"></div>
+   <p class="note" style="margin-top:8px">إجابات الذكاء الاصطناعي للتوعية فقط ويمكن أن تخطئ. ارجع دائمًا إلى الطبيب أو وزارة الصحة.</p>
+  </div>
+ </div>
+</div></section>
+<script>
+  import { QUIZ } from '../data/quiz';
+  import { answer, get } from '../lib/points';
+  import { esc, postJSON, safeUrl } from '../lib/net';
+
+  const card = document.getElementById('qCard')!;
+  let idx = 0;
+  let picked: boolean | null = null;
+
+  function dots() {
+    const p = get();
+    return `<div class="dots" aria-hidden="true">${QUIZ.map((q, i) => `<i class="${q.id in p.quiz ? (p.quiz[q.id] ? 'g' : 'b') : i === idx ? 'c' : ''}"></i>`).join('')}</div>`;
+  }
+
+  function render() {
+    if (idx >= QUIZ.length) {
+      const p = get(), right = QUIZ.filter((q) => p.quiz[q.id]).length;
+      card.innerHTML = `${dots()}<p class="q">أنهيت الأسئلة: ${right} من ${QUIZ.length} صحيحة.</p>
+        <p class="note">النقاط تُحسب على المحاولة الأولى فقط، لكن يمكنك المراجعة متى شئت.</p>
+        <div class="qact"><button class="btn pri" id="qAgain">راجع الأسئلة من البداية</button></div>`;
+      document.getElementById('qAgain')!.onclick = () => { idx = 0; picked = null; render(); };
+      return;
+    }
+    const q = QUIZ[idx];
+    let html = `${dots()}<span class="note">سؤال ${idx + 1} من ${QUIZ.length}</span><p class="q">${q.text}</p>`;
+    if (picked === null) {
+      html += `<div class="qact"><button class="btn ok" data-a="1">صح</button><button class="btn bad" data-a="0">شائعة</button></div>`;
+    } else {
+      const good = picked === q.truth;
+      html += `<div class="ans ${good ? 'good' : 'bad'}"><b>${good ? 'إجابة صحيحة.' : 'ليست الإجابة الصحيحة.'} المعلومة ${q.truth ? 'صحيحة' : 'شائعة'}.</b><br>${q.why}
+        <div class="src">المصدر: <a href="${q.url}" target="_blank" rel="noopener">${q.src}</a></div></div>
+        <div class="qact" style="margin-top:12px"><button class="btn pri" id="qNext">${idx + 1 < QUIZ.length ? 'السؤال التالي' : 'النتيجة'}</button></div>`;
+    }
+    card.innerHTML = html;
+    card.querySelectorAll<HTMLButtonElement>('[data-a]').forEach((b) => b.onclick = () => {
+      picked = b.dataset.a === '1';
+      answer(q.id, picked === q.truth);
+      render();
+    });
+    const next = document.getElementById('qNext');
+    if (next) { next.onclick = () => { idx++; picked = null; render(); }; next.focus({ preventScroll: true }); }
+  }
+  // resume at the first unanswered question
+  const p0 = get();
+  idx = Math.max(0, QUIZ.findIndex((q) => !(q.id in p0.quiz)));
+  if (QUIZ.every((q) => q.id in p0.quiz)) idx = QUIZ.length;
+  render();
+
+  // ---- AI checker + published fact-checks
+  interface Check { verdict: 'صحيح' | 'شائعة' | 'غير دقيق' | 'غير مؤكد'; reason: string; advice: string }
+  interface Fc { claims: { text: string; claimant?: string; publisher: string; rating: string; url: string; date?: string }[] }
+
+  const out = document.getElementById('aiOut')!, fc = document.getElementById('fcOut')!;
+  const go = document.getElementById('aiGo') as HTMLButtonElement;
+  const unavailable = (s?: number) => s === 503
+    ? 'الكاشف الذكي غير مفعّل على هذا الموقع حاليًا. جرّب أسئلة «صح ولا شائعة» أو ارجع إلى موقع منظمة الصحة العالمية.'
+    : 'تعذّر الوصول إلى الخدمة الآن. حاول بعد قليل.';
+
+  go.addEventListener('click', async () => {
+    const claim = (document.getElementById('aiQ') as HTMLTextAreaElement).value.trim();
+    if (claim.length < 6) { out.textContent = 'اكتب المعلومة في جملة كاملة أولًا.'; return; }
+    go.disabled = true; out.textContent = 'جارٍ الفحص…'; fc.innerHTML = '';
+    const [ai, facts] = await Promise.allSettled([
+      postJSON<Check>('/api/check', { claim }),
+      postJSON<Fc>('/api/factcheck', { claim }),
+    ]);
+    if (ai.status === 'fulfilled') {
+      const v = ai.value, cls = v.verdict === 'صحيح' ? 't' : v.verdict === 'شائعة' ? 'f' : 'u';
+      out.innerHTML = `<span class="verdict ${cls}">${esc(v.verdict)}</span><br>${esc(v.reason)}<br><span class="note">${esc(v.advice)}</span>`;
+    } else out.textContent = unavailable((ai.reason as { status?: number }).status);
+    if (facts.status === 'fulfilled') {
+      const list = facts.value.claims;
+      fc.innerHTML = list.length
+        ? `<h3 style="margin-top:14px">تدقيقات منشورة لمعلومات مشابهة</h3><ul class="fc">${list.map((c) => {
+            const u = safeUrl(c.url);
+            return `<li><b>${esc(c.rating)}</b> · ${esc(c.publisher)}<br>${esc(c.text)}${u ? `<br><a href="${esc(u)}" target="_blank" rel="noopener">اقرأ التدقيق</a>` : ''}</li>`;
+          }).join('')}</ul>`
+        : '<p class="note" style="margin-top:10px">لم نجد تدقيقًا منشورًا يطابق هذه المعلومة.</p>';
+    } else if ((facts.reason as { status?: number }).status !== 503) {
+      fc.innerHTML = '<p class="note" style="margin-top:10px">تعذّر البحث في التدقيقات المنشورة الآن.</p>';
+    }
+    go.disabled = false;
+  });
+</script>

@@ -1,0 +1,32 @@
+<section class="band alt" id="qr"><div class="wrap">
+ <div class="qr">
+  <div class="code" id="qrBox" role="img" aria-label="رمز QR لرابط الموقع"></div>
+  <div><h2>من الماكيت إلى الشاشة</h2>
+   <p class="lead">اطبع هذا الرمز بعرض 5 سم على الأقل وألصقه على حافة الماكيت. يمسحه عضو اللجنة بالهاتف فيفتح المحاكي مباشرة.</p>
+   <label for="qrU" class="note">رابط الموقع</label>
+   <div class="btns"><input type="text" id="qrU" dir="ltr" style="flex:1"><button class="btn" id="qrCopy">نسخ الرمز SVG</button></div>
+   <div class="steps"><div><b>على الماكيت</b>30 ساكنًا وزهر نرد وثلاث جولات تُرى باليد.</div><div><b>على الموقع</b>400 ساكن وخمس وسائل وقاية ورسم بياني لكل يوم.</div><div><b>الرسالة</b>حماية المجتمع تبدأ بالوعي والسلوك الصحيح.</div></div>
+  </div>
+ </div>
+</div></section>
+<script>
+  import QRCode from 'qrcode';
+  import { toast } from '../lib/points';
+
+  const input = document.getElementById('qrU') as HTMLInputElement, box = document.getElementById('qrBox')!;
+  input.value = `${location.origin}/#sim`;
+  let svg = '';
+  async function draw() {
+    const v = input.value.trim();
+    if (!v) { box.textContent = ''; svg = ''; return; }
+    try { svg = await QRCode.toString(v, { type: 'svg', errorCorrectionLevel: 'M', margin: 1, color: { dark: '#071318', light: '#ffffff' } }); box.innerHTML = svg; }
+    catch { box.textContent = 'الرابط طويل جدًا'; svg = ''; }
+  }
+  input.addEventListener('input', draw);
+  document.getElementById('qrCopy')!.addEventListener('click', async () => {
+    if (!svg) return;
+    try { await navigator.clipboard.writeText(svg); toast('نُسخ رمز SVG، الصقه في برنامج الطباعة.'); }
+    catch { toast('تعذّر النسخ. خذ لقطة شاشة للرمز بدلًا من ذلك.'); }
+  });
+  void draw();
+</script>

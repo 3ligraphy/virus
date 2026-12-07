@@ -1,0 +1,95 @@
+<section class="band alt" id="maquette"><div class="wrap">
+ <h2>الماكيت الرقمي: 30 ساكنًا وزهر نرد</h2>
+ <p class="lead">نفس تجربة لوح الفلين 60×80 سم. في كل جولة يرمي كل ساكن سليم يجاور مصابًا زهر النرد. اليسار بلا وقاية، واليمين بالتطعيم والكمامات والتباعد.</p>
+ <div class="rules"><div><b>3 إلى 6</b>بدون حماية: فرصة العدوى 4 من 6</div><div><b>5 أو 6</b>مع كمامة: فرصة 2 من 6</div><div><b>6 فقط</b>مع درع التطعيم: فرصة 1 من 6</div></div>
+ <div class="two">
+  <div><div class="row"><h3>التجربة 1: بدون وقاية</h3><span class="chip" id="lCnt">1 مصاب</span></div><div class="board l" id="bL"></div></div>
+  <div><div class="row"><h3>التجربة 2: مع الوقاية</h3><span class="chip" id="rCnt">1 مصاب</span></div><div class="board r" id="bR"></div><p class="note">التباعد هنا يعني أن العدوى تنتقل للجار الملاصق أفقيًا أو رأسيًا فقط، لا القطري.</p></div>
+ </div>
+ <div class="two" style="align-items:center">
+  <div class="btns" style="align-items:center"><div class="dice" id="dice" aria-hidden="true">6</div><button class="btn pri" id="roll">ارمِ الجولة 1</button><button class="btn" id="mReset">ابدأ من جديد</button></div>
+  <div class="scroll"><table class="tally"><thead><tr><th>عدد المصابين</th><th>البداية</th><th>جولة 1</th><th>جولة 2</th><th>جولة 3</th></tr></thead><tbody><tr><td style="color:var(--inf)">بدون وقاية</td><td id="t00">1</td><td id="t01">–</td><td id="t02">–</td><td id="t03">–</td></tr><tr><td style="color:var(--sh)">مع الوقاية</td><td id="t10">1</td><td id="t11">–</td><td id="t12">–</td><td id="t13">–</td></tr></tbody></table></div>
+ </div>
+ <p class="note" id="mMsg" style="margin-top:12px">مستشفى الماكيت يتسع لـ5 حالات. إذا زاد المصابون عن 5 تظهر قائمة انتظار.</p>
+</div></section>
+<script>
+  import { complete } from '../lib/points';
+
+  // 15 residents per side in 3 rows of 5; resident #8 (index 7, the centre) starts infected.
+  type Kind = 'plain' | 'mask' | 'vac';
+  interface Cap { kind: Kind; inf: boolean; roll?: number }
+  const KINDS_R: Kind[] = ['vac', 'mask', 'mask', 'mask', 'vac', 'plain', 'vac', 'plain', 'mask', 'plain', 'vac', 'mask', 'mask', 'mask', 'vac'];
+  const NEED: Record<Kind, number> = { plain: 3, mask: 5, vac: 6 }; // lowest dice face that infects
+  const BEDS = 5;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let L: Cap[] = [], Rr: Cap[] = [], round = 0, busy = false;
+  const hist: [number[], number[]] = [[1], [1]];
+
+  function init() {
+    L = Array.from({ length: 15 }, (_, i) => ({ kind: 'plain' as Kind, inf: i === 7 }));
+    Rr = KINDS_R.map((k, i) => ({ kind: k, inf: i === 7 }));
+    round = 0; hist[0] = [1]; hist[1] = [1];
+    for (let r = 1; r <= 3; r++) { cell(0, r).textContent = '–'; cell(1, r).textContent = '–'; }
+    (document.getElementById('roll') as HTMLButtonElement).textContent = 'ارمِ الجولة 1';
+    (document.getElementById('roll') as HTMLButtonElement).disabled = false;
+    msg(`مستشفى الماكيت يتسع لـ${BEDS} حالات. إذا زاد المصابون عن ${BEDS} تظهر قائمة انتظار.`);
+    draw();
+  }
+  const cell = (row: number, r: number) => document.getElementById(`t${row}${r}`)!;
+  const msg = (t: string) => { document.getElementById('mMsg')!.textContent = t; };
+
+  function draw() {
+    const html = (caps: Cap[]) => caps.map((c, i) =>
+      `<div class="cap ${c.inf ? 'x' : ''} ${c.kind === 'vac' ? 'v' : ''} ${c.kind === 'mask' ? 'm' : ''}" role="img" aria-label="ساكن ${i + 1}: ${c.inf ? 'مصاب' : 'سليم'}${c.kind === 'vac' ? '، مطعّم' : c.kind === 'mask' ? '، بكمامة' : ''}"><span class="ic"></span>${i + 1}${c.roll ? `<span class="roll">${c.roll}</span>` : ''}</div>`).join('');
+    document.getElementById('bL')!.innerHTML = html(L);
+    document.getElementById('bR')!.innerHTML = html(Rr);
+    const n = (c: Cap[]) => c.filter((x) => x.inf).length;
+    document.getElementById('lCnt')!.textContent = `${n(L)} مصاب`;
+    document.getElementById('rCnt')!.textContent = `${n(Rr)} مصاب`;
+  }
+
+  /** One round: every healthy resident next to someone infected at the start of the round rolls once. */
+  function play(caps: Cap[], diagonal: boolean) {
+    const was = caps.map((c) => c.inf);
+    caps.forEach((c) => { c.roll = undefined; });
+    caps.forEach((c, i) => {
+      if (c.inf) return;
+      const r = Math.floor(i / 5), col = i % 5;
+      const near = was.some((w, j) => {
+        if (!w) return false;
+        const dr = Math.abs(Math.floor(j / 5) - r), dc = Math.abs((j % 5) - col);
+        return diagonal ? Math.max(dr, dc) === 1 : dr + dc === 1;
+      });
+      if (!near) return;
+      c.roll = 1 + Math.floor(Math.random() * 6);
+      if (c.roll >= NEED[c.kind]) c.inf = true;
+    });
+    return caps.filter((c) => c.inf).length;
+  }
+
+  const dice = document.getElementById('dice')!;
+  document.getElementById('roll')!.addEventListener('click', async () => {
+    if (busy || round >= 3) return;
+    busy = true;
+    if (!reduced) for (let k = 0; k < 8; k++) { dice.textContent = String(1 + Math.floor(Math.random() * 6)); await new Promise((r) => setTimeout(r, 70)); }
+    round++;
+    const a = play(L, true), b = play(Rr, false);
+    dice.textContent = String(1 + Math.floor(Math.random() * 6));
+    hist[0].push(a); hist[1].push(b);
+    cell(0, round).textContent = String(a); cell(1, round).textContent = String(b);
+    draw();
+    const wait = (n: number) => (n > BEDS ? `${BEDS} في المستشفى و${n - BEDS} في الانتظار` : `${n} في المستشفى`);
+    msg(`الجولة ${round}: بدون وقاية ${wait(a)}. مع الوقاية ${wait(b)}.`);
+    const btn = document.getElementById('roll') as HTMLButtonElement;
+    if (round < 3) btn.textContent = `ارمِ الجولة ${round + 1}`;
+    else {
+      btn.textContent = 'انتهت الجولات'; btn.disabled = true;
+      msg(`النتيجة بعد 3 جولات: ${a} مصابين بدون وقاية مقابل ${b} مع الوقاية. ${a > BEDS ? 'المستشفى بدون وقاية تجاوز سعته.' : ''} في لوحات تصميم الماكيت كانت النتيجة 10 مقابل 2.`);
+      complete('maquette');
+    }
+    busy = false;
+  });
+  document.getElementById('mReset')!.addEventListener('click', init);
+  init();
+</script>

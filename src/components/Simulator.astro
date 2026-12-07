@@ -1,0 +1,188 @@
+<section class="band" id="sim"><div class="wrap">
+ <div class="hero">
+  <div><h1>درع المدينة: شاهد العدوى تنتشر، ثم أوقفها</h1>
+  <p class="lead">مدينة الماكيت نفسها، لكن بـ400 ساكن بدل 30. فعّل وسائل الوقاية وراقب كيف تتغير الإصابات وضغط المستشفى. اسحب لتدوير المدينة.</p></div>
+  <div class="tag"><span class="chip"><i style="background:var(--ok)"></i>سليم</span><span class="chip"><i style="background:var(--sh)"></i>مُطعَّم</span><span class="chip"><i style="background:var(--inf)"></i>مصاب</span><span class="chip"><i style="background:var(--hos)"></i>ينتظر سريرًا</span><span class="chip"><i style="background:var(--rec)"></i>متعافٍ</span></div>
+ </div>
+ <div class="lab">
+  <div class="stage" id="stage">
+   <div class="load" id="load">جارٍ بناء المدينة ثلاثية الأبعاد…</div>
+   <div class="hud"><div>اليوم<b id="hDay">0</b></div><div class="s">سليم<b id="hS">0</b></div><div class="i">مصاب الآن<b id="hI">0</b></div><div class="r">متعافٍ<b id="hR">0</b></div><div class="h">المستشفى<b id="hH">0/12</b></div></div>
+   <div class="bar3d"><button class="btn" id="play">إيقاف مؤقت</button><button class="btn" id="reset">إعادة من اليوم 0</button><label class="chip" style="display:flex;gap:8px;align-items:center">السرعة <input type="range" id="spd" min="1" max="6" value="2" style="width:90px"></label></div>
+  </div>
+  <div class="panel ctl">
+   <div class="btns presets" role="group" aria-label="سيناريوهات جاهزة"><button class="btn" data-pre="none">بدون وقاية</button><button class="btn" data-pre="mask">كمامات ونظافة</button><button class="btn" data-pre="full">الدرع الكامل</button></div>
+   <div><div class="row"><label for="mask">الكمامات</label><output id="maskO">0%</output></div><input type="range" id="mask" min="0" max="100" step="10" value="0"></div>
+   <div><div class="row"><label for="vacc">التطعيم</label><output id="vaccO">0%</output></div><input type="range" id="vacc" min="0" max="100" step="10" value="0"></div>
+   <label class="sw">التباعد<small>حركة أبطأ ومسافة بين الناس وزحام أقل في المدرسة والسوق</small><input type="checkbox" id="dist"></label>
+   <label class="sw">التهوية<small>تقلل الرذاذ المعلق داخل المباني المغلقة</small><input type="checkbox" id="vent"></label>
+   <label class="sw">غسل اليدين<small>يقلل العدوى عبر الأسطح والأيدي</small><input type="checkbox" id="hyg"></label>
+   <p class="note" style="margin:0" id="simNote">تغيير أي إعداد يعيد المحاكاة من اليوم 0 بنفس السكان.</p>
+  </div>
+ </div>
+ <div class="lab" style="margin-top:16px">
+  <div class="panel">
+   <div class="row"><h3 id="chT">منحنى الإصابات اليومي</h3><span class="note" id="chL"></span></div>
+   <div class="fig" style="min-height:260px"><svg id="chart" role="img" aria-label="منحنى عدد المصابين يوميًا مع خط سعة المستشفى"></svg></div>
+  </div>
+  <div class="panel">
+   <h3>سعة المستشفى: 12 سريرًا</h3>
+   <div class="meter" style="margin:10px 0 6px"><span id="hMeter" style="width:0"></span></div>
+   <p class="note" id="hTxt">لا يوجد ضغط على المستشفى.</p>
+   <button class="btn pri" id="cmpB" style="width:100%">قارن: بدون وقاية مقابل إعداداتك</button>
+   <div class="cmp" id="cmp" hidden></div>
+   <button class="btn" id="aiSim" style="width:100%;margin-top:10px" hidden>اشرح لي النتيجة بالذكاء الاصطناعي</button>
+   <div class="ai" id="aiSimOut" hidden></div>
+  </div>
+ </div>
+ <p class="note" style="margin-top:12px">نموذج تعليمي مبسط لتوضيح فكرة انتشار العدوى، وليس توقعًا طبيًا. الأرقام مثال ناتج عن المحاكاة.</p>
+</div></section>
+<script>
+  import { BEDS, City, N, PRESETS, shieldStrength, type Params, type RunSummary } from '../lib/core';
+  import { drawChart } from '../lib/chart';
+  import { complete } from '../lib/points';
+  import { postJSON, fmt } from '../lib/net';
+
+  const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+  const SEED = 7;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const mask = $<HTMLInputElement>('mask'), vacc = $<HTMLInputElement>('vacc');
+  const dist = $<HTMLInputElement>('dist'), vent = $<HTMLInputElement>('vent'), hyg = $<HTMLInputElement>('hyg');
+  const spd = $<HTMLInputElement>('spd'), playB = $('play'), chart = document.getElementById('chart') as unknown as SVGSVGElement;
+
+  const params = (): Params => ({ mask: +mask.value / 100, vacc: +vacc.value / 100, dist: dist.checked, vent: vent.checked, hyg: hyg.checked });
+  let city = new City(params(), SEED);
+  let playing = true;
+  let baseline: RunSummary | null = null;
+  let lastCmp: { base: RunSummary; mine: RunSummary; p: Params } | null = null;
+
+  function syncLabels() {
+    $('maskO').textContent = `${mask.value}%`;
+    $('vaccO').textContent = `${vacc.value}%`;
+    const p = params();
+    document.querySelectorAll<HTMLButtonElement>('[data-pre]').forEach((b) => {
+      const q = PRESETS[b.dataset.pre as keyof typeof PRESETS];
+      b.setAttribute('aria-pressed', String(JSON.stringify(q) === JSON.stringify(p)));
+    });
+  }
+
+  function restart() {
+    city = new City(params(), SEED);
+    scene?.setShield(shieldStrength(params()));
+    syncLabels(); hud(); drawChart(chart, city.days, baseline?.days ?? null);
+    $('cmp').hidden = true; $('aiSim').hidden = true; $('aiSimOut').hidden = true;
+  }
+
+  [mask, vacc].forEach((el) => el.addEventListener('input', restart));
+  [dist, vent, hyg].forEach((el) => el.addEventListener('change', restart));
+  document.querySelectorAll<HTMLButtonElement>('[data-pre]').forEach((b) => b.addEventListener('click', () => {
+    const q = PRESETS[b.dataset.pre as keyof typeof PRESETS];
+    mask.value = String(q.mask * 100); vacc.value = String(q.vacc * 100);
+    dist.checked = q.dist; vent.checked = q.vent; hyg.checked = q.hyg;
+    restart();
+  }));
+  playB.addEventListener('click', () => { playing = !playing; playB.textContent = playing ? 'إيقاف مؤقت' : 'تشغيل'; });
+  $('reset').addEventListener('click', restart);
+  // the "real world" section can push a country's vaccination coverage into the simulator
+  window.addEventListener('cs:set-vacc', (e) => {
+    const v = Math.round((e as CustomEvent<number>).detail / 10) * 10;
+    vacc.value = String(Math.max(0, Math.min(100, v)));
+    restart();
+    document.getElementById('sim')?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
+  });
+
+  let lastDay = -1;
+  function hud() {
+    const c = city.cur, d = city.days.length - 1;
+    $('hDay').textContent = String(d);
+    $('hS').textContent = String(N - c.i - c.r);
+    $('hI').textContent = String(c.i);
+    $('hR').textContent = String(c.r);
+    $('hH').textContent = `${c.h}/${BEDS}`;
+    const need = c.h + c.w;
+    $('hMeter').style.width = `${Math.min(100, (need / BEDS) * 100)}%`;
+    $('hMeter').style.background = c.w > 0 ? 'var(--inf)' : 'var(--hos)';
+    $('hTxt').textContent = c.w > 0
+      ? `المستشفى ممتلئ: ${c.h} في الأسرّة و${c.w} ينتظرون سريرًا.`
+      : need > 0 ? `${need} من ${BEDS} أسرّة مشغولة.` : city.done() ? `انتهت الموجة بعد ${d} يومًا: أُصيب ${city.total} من ${N}.` : 'لا يوجد ضغط على المستشفى.';
+    if (d !== lastDay) { lastDay = d; drawChart(chart, city.days, baseline?.days ?? null); }
+  }
+
+  // ---- 3D scene (loaded lazily so the page text appears first)
+  let scene: import('../lib/scene').CityScene | null = null;
+  const stage = $('stage');
+  let visible = true;
+  new IntersectionObserver((es) => { visible = es[0].isIntersecting; }).observe(stage);
+
+  import('../lib/scene').then(({ createScene }) => {
+    try {
+      scene = createScene(stage, reduced);
+      scene.setShield(shieldStrength(params()));
+      $('load').remove();
+      const ro = new ResizeObserver(() => scene?.resize());
+      ro.observe(stage);
+    } catch (err) {
+      $('load').textContent = 'تعذّر تشغيل الرسوم ثلاثية الأبعاد على هذا الجهاز، لكن المحاكاة والرسم البياني يعملان.';
+      console.warn(err);
+    }
+  });
+
+  const clock = { t: 0, last: performance.now() };
+  function frame(now: number) {
+    const dt = Math.min(0.05, (now - clock.last) / 1000); clock.last = now; clock.t += dt;
+    if (playing && !city.done()) for (let k = 0; k < +spd.value; k++) city.step();
+    hud();
+    if (scene && visible) { scene.update(city, clock.t); scene.render(); }
+    requestAnimationFrame(frame);
+  }
+  syncLabels(); hud();
+  requestAnimationFrame(frame);
+  const chartRO = new ResizeObserver(() => drawChart(chart, city.days, baseline?.days ?? null));
+  chartRO.observe(chart);
+
+  // ---- compare: no protection vs current settings, computed in a worker
+  const cmpB = $<HTMLButtonElement>('cmpB');
+  cmpB.addEventListener('click', () => {
+    cmpB.disabled = true; cmpB.textContent = 'جارٍ حساب 90 يومًا مرتين…';
+    const p = params();
+    const w = new Worker(new URL('../lib/compare.worker.ts', import.meta.url), { type: 'module' });
+    w.onmessage = (e: MessageEvent<{ base: RunSummary; mine: RunSummary }>) => {
+      w.terminate();
+      const { base, mine } = e.data;
+      baseline = base; lastCmp = { base, mine, p };
+      cmpB.disabled = false; cmpB.textContent = 'أعد المقارنة';
+      const card = (t: string, a: number, b: number, unit = '') =>
+        `<div>${t}<b>${fmt(b)}${unit}</b>بدون وقاية: ${fmt(a)}${unit}</div>`;
+      const box = $('cmp');
+      box.innerHTML = card('أُصيبوا خلال الموجة', base.total, mine.total) + card('أعلى عدد مصابين معًا', base.peak, mine.peak)
+        + card('أعلى طلب على الأسرّة', base.peakH, mine.peakH) + card('أيام بلا سرير متاح', base.overDays, mine.overDays, ' يوم');
+      box.hidden = false;
+      $('chL').textContent = 'الخط الرمادي المتقطع: بدون وقاية';
+      drawChart(chart, city.days, baseline.days);
+      complete('compare');
+      if (mine.overDays === 0 && shieldStrength(p) > 0) complete('shield');
+      $('aiSim').hidden = false;
+    };
+    w.onerror = () => { w.terminate(); cmpB.disabled = false; cmpB.textContent = 'تعذّرت المقارنة، حاول مرة أخرى'; };
+    w.postMessage({ params: p, seed: SEED });
+  });
+
+  // ---- AI explanation of the comparison (server route; works only when GEMINI_API_KEY is set)
+  $('aiSim').addEventListener('click', async () => {
+    if (!lastCmp) return;
+    const out = $('aiSimOut'); out.hidden = false; out.textContent = 'جارٍ كتابة الشرح…';
+    const { base, mine, p } = lastCmp;
+    try {
+      const r = await postJSON<{ text?: string; error?: string }>('/api/explain', {
+        params: p, population: N, beds: BEDS,
+        base: { total: base.total, peak: base.peak, peakH: base.peakH, overDays: base.overDays },
+        mine: { total: mine.total, peak: mine.peak, peakH: mine.peakH, overDays: mine.overDays },
+      });
+      out.textContent = r.text ?? r.error ?? 'لم يصل رد.';
+    } catch (e) {
+      out.textContent = (e as { status?: number }).status === 503
+        ? 'الشرح بالذكاء الاصطناعي غير متاح حاليًا على هذا الموقع. الأرقام أعلاه تكفي للمقارنة.'
+        : 'تعذّر الوصول إلى خدمة الذكاء الاصطناعي الآن. حاول لاحقًا.';
+    }
+  });
+</script>

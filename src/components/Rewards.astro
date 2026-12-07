@@ -1,0 +1,51 @@
+<section class="band" id="rewards"><div class="wrap">
+ <h2>التحديات والمكافآت</h2>
+ <div class="tasks">
+  <div><p class="lead">اجمع 150 نقطة لتحصل على شارة «حارس المدينة». نقاطك محفوظة في هذا المتصفح فقط.</p>
+   <div id="taskList"></div>
+   <label for="nm" class="note" style="display:block;margin-top:14px">اسمك على الشارة</label>
+   <div class="btns"><input type="text" id="nm" maxlength="40" placeholder="اكتب اسمك" style="flex:1"><button class="btn" id="resetPts">تصفير النقاط</button></div>
+   <p class="note" id="resetAsk" hidden>اضغط «تصفير النقاط» مرة أخرى للتأكيد.</p>
+  </div>
+  <div class="badge" id="badge"></div>
+ </div>
+</div></section>
+<script>
+  import { BADGE_AT, QUIZ_POINTS, TASKS, get, reset, setName, total } from '../lib/points';
+  import { QUIZ } from '../data/quiz';
+  import { esc } from '../lib/net';
+
+  const list = document.getElementById('taskList')!, badge = document.getElementById('badge')!, nm = document.getElementById('nm') as HTMLInputElement;
+
+  function shield(pts: number, name: string) {
+    const got = pts >= BADGE_AT, f = Math.min(1, pts / BADGE_AT);
+    const c = got ? '#3ee08f' : '#4fb3ff', h = 200 * f;
+    return `<svg viewBox="0 0 240 290" role="img" aria-label="${got ? 'شارة حارس المدينة' : 'تقدمك نحو الشارة'}">
+      <defs><clipPath id="sc"><path d="M120 12 222 52v78c0 76-46 124-102 146C64 254 18 206 18 130V52z"/></clipPath>
+      <linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}"/><stop offset="1" stop-color="${got ? '#1b8f57' : '#2b6fa8'}"/></linearGradient></defs>
+      <path d="M120 12 222 52v78c0 76-46 124-102 146C64 254 18 206 18 130V52z" fill="#112a33" stroke="${c}" stroke-width="4"/>
+      <rect x="0" y="${276 - h}" width="240" height="${h}" fill="url(#sg)" clip-path="url(#sc)" opacity=".9"/>
+      <g fill="#071318" opacity=".85"><rect x="78" y="118" width="18" height="50"/><rect x="104" y="96" width="18" height="72"/><rect x="130" y="110" width="18" height="58"/><rect x="156" y="128" width="12" height="40"/></g>
+      <text x="120" y="208" text-anchor="middle" style="font:700 22px 'Readex Pro';fill:#e8f4f2">${got ? 'حارس المدينة' : `${pts} / ${BADGE_AT}`}</text>
+      <text x="120" y="236" text-anchor="middle" style="font:500 15px 'IBM Plex Sans Arabic';fill:#e8f4f2">${got ? esc(name || 'اكتب اسمك') : 'نقطة'}</text></svg>
+      <p class="note">${got ? 'مبروك! خذ لقطة شاشة للشارة.' : `باقٍ ${BADGE_AT - pts} نقطة.`}</p>`;
+  }
+
+  function render() {
+    const p = get(), pts = total(p);
+    const q = Object.values(p.quiz).filter(Boolean).length;
+    list.innerHTML = `<div class="task ${q === QUIZ.length ? 'done' : ''}"><span>أجب عن أسئلة «صح ولا شائعة» (${q} من ${QUIZ.length} صحيحة)</span><b>${q * QUIZ_POINTS} / ${QUIZ.length * QUIZ_POINTS}</b></div>`
+      + TASKS.map((t) => `<div class="task ${p.tasks[t.id] ? 'done' : ''}"><span>${t.label}</span><b>${p.tasks[t.id] ? '✓ ' : ''}${t.pts}</b></div>`).join('')
+      + `<div class="task"><span><b style="color:var(--ink)">المجموع</b></span><b>${pts}</b></div>`;
+    badge.innerHTML = shield(pts, p.name);
+    if (document.activeElement !== nm) nm.value = p.name;
+  }
+  nm.addEventListener('input', () => setName(nm.value));
+  let armed = false;
+  document.getElementById('resetPts')!.addEventListener('click', () => {
+    if (!armed) { armed = true; document.getElementById('resetAsk')!.hidden = false; setTimeout(() => { armed = false; document.getElementById('resetAsk')!.hidden = true; }, 4000); return; }
+    armed = false; document.getElementById('resetAsk')!.hidden = true; reset();
+  });
+  window.addEventListener('cs:progress', render);
+  render();
+</script>

@@ -1,0 +1,78 @@
+---
+import { COUNTRIES } from '../data/countries';
+---
+<section class="band alt" id="real"><div class="wrap">
+ <h2>الواقع الآن: أرقام حقيقية بجانب المحاكاة</h2>
+ <p class="lead">المحاكي مدينة تعليمية، أما هذه فأرقام منشورة من مصادر مفتوحة. اختر دولة لترى أرقامها ونسبة التطعيم فيها، ثم جرّب هذه النسبة في المحاكي.</p>
+ <div class="row" style="justify-content:flex-start;flex-wrap:wrap;margin:6px 0 14px">
+  <label for="country" style="font-weight:600">الدولة</label>
+  <select id="country">{COUNTRIES.map(([c, n]) => <option value={c} selected={c === 'KWT'}>{n}</option>)}</select>
+ </div>
+ <div class="real">
+  <div class="panel">
+   <h3>كوفيد-19: الأرقام التراكمية المسجلة</h3>
+   <div class="figs" id="covG"><div>العالم: إصابات<b>…</b></div><div>العالم: وفيات<b>…</b></div></div>
+   <div class="figs" id="covC"><div>الدولة: إصابات<b>…</b></div><div>الدولة: وفيات<b>…</b></div><div>لكل مليون نسمة<b>…</b></div></div>
+   <p class="src" id="covSrc">المصدر: disease.sh (يجمع بيانات Worldometers وجامعة جونز هوبكنز).</p>
+  </div>
+  <div class="panel">
+   <h3>التطعيم في الدولة</h3>
+   <div id="vax"><p class="note">جارٍ التحميل…</p></div>
+   <button class="btn pri" id="applyVax" style="width:100%;margin-top:6px" disabled>جرّب نسبة التطعيم هذه في المحاكي</button>
+   <p class="src">المصدر: منظمة الصحة العالمية، المرصد الصحي العالمي (GHO). النسبة للأطفال بعمر سنة واحدة.</p>
+  </div>
+ </div>
+</div></section>
+<script>
+  import { getJSON, fmt } from '../lib/net';
+  import { complete } from '../lib/points';
+
+  interface Cov { cases: number; deaths: number; casesPerOneMillion?: number; updated: number }
+  interface Vax { mcv1: { value: number; year: number } | null; dtp3: { value: number; year: number } | null }
+
+  const sel = document.getElementById('country') as HTMLSelectElement;
+  const covG = document.getElementById('covG')!, covC = document.getElementById('covC')!, src = document.getElementById('covSrc')!;
+  const vax = document.getElementById('vax')!, apply = document.getElementById('applyVax') as HTMLButtonElement;
+  const date = (ms: number) => new Date(ms).toLocaleDateString('ar-EG-u-nu-latn', { year: 'numeric', month: 'long', day: 'numeric' });
+  const fig = (t: string, v: string) => `<div>${t}<b>${v}</b></div>`;
+  let dtp = 0;
+  let touched = false;
+
+  async function global() {
+    try {
+      const g = await getJSON<Cov>('https://disease.sh/v3/covid-19/all');
+      covG.innerHTML = fig('العالم: إصابات', fmt(g.cases)) + fig('العالم: وفيات', fmt(g.deaths));
+      src.textContent = `المصدر: disease.sh (Worldometers وجامعة جونز هوبكنز). آخر تحديث: ${date(g.updated)}.`;
+    } catch {
+      covG.innerHTML = '<p class="note">تعذّر تحميل الأرقام العالمية الآن. حاول لاحقًا.</p>';
+    }
+  }
+
+  async function country(iso: string) {
+    covC.innerHTML = fig('الدولة: إصابات', '…') + fig('الدولة: وفيات', '…') + fig('لكل مليون نسمة', '…');
+    vax.innerHTML = '<p class="note">جارٍ التحميل…</p>'; apply.disabled = true;
+    const [c, v] = await Promise.allSettled([
+      getJSON<Cov>(`https://disease.sh/v3/covid-19/countries/${iso}?strict=true`),
+      getJSON<Vax>(`/api/who?iso=${iso}`),
+    ]);
+    if (c.status === 'fulfilled') {
+      const d = c.value;
+      covC.innerHTML = fig('الدولة: إصابات', fmt(d.cases)) + fig('الدولة: وفيات', fmt(d.deaths)) + fig('إصابات لكل مليون', fmt(d.casesPerOneMillion ?? 0));
+    } else covC.innerHTML = '<p class="note">لا تتوفر أرقام لهذه الدولة الآن.</p>';
+    if (v.status === 'fulfilled' && (v.value.mcv1 || v.value.dtp3)) {
+      const row = (t: string, x: Vax['mcv1']) => x
+        ? `<div class="vbar"><span>${t}<br><small class="note">${x.year}</small></span><div class="meter"><span style="width:${Math.min(100, x.value)}%"></span></div><b>${Math.round(x.value)}%</b></div>` : '';
+      vax.innerHTML = row('الحصبة (الجرعة الأولى)', v.value.mcv1) + row('الثلاثي DTP (3 جرعات)', v.value.dtp3);
+      dtp = v.value.dtp3?.value ?? v.value.mcv1?.value ?? 0;
+      apply.disabled = false;
+      apply.textContent = `جرّب تطعيم ${Math.round(dtp / 10) * 10}% في المحاكي`;
+    } else vax.innerHTML = '<p class="note">بيانات التطعيم من منظمة الصحة العالمية غير متاحة الآن.</p>';
+    if (touched && (c.status === 'fulfilled' || v.status === 'fulfilled')) complete('real');
+  }
+
+  sel.addEventListener('change', () => { touched = true; void country(sel.value); });
+  apply.addEventListener('click', () => { touched = true; complete('real'); window.dispatchEvent(new CustomEvent('cs:set-vacc', { detail: dtp })); });
+  // load when the section approaches the viewport
+  const io = new IntersectionObserver((es) => { if (es[0].isIntersecting) { io.disconnect(); void global(); void country(sel.value); } }, { rootMargin: '400px' });
+  io.observe(document.getElementById('real')!);
+</script>

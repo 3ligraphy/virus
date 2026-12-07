@@ -1,0 +1,143 @@
+/* VOICE occasion: a science-fair exhibit for students and judges, confident and playful but clinical about facts
+   IDEA the city's own control room: the maquette board lit up as a live digital twin under a protective dome
+   PICTURE a 3D model of the maquette city with 400 moving residents, a shield dome whose strength follows the chosen protections
+   COLOUR night ground #071318, panel #0d2129, health mint #3ee08f, infection coral #ff5468, shield azure #4fb3ff, recovered silver
+   TYPE Readex Pro for titles and figures, IBM Plex Sans Arabic for text
+   LAYOUT laptop: title row, then 3D city (2/3) beside live controls and chart (1/3); phone: title, city, controls, chart */
+:root{color-scheme:dark;--bg:#071318;--bg2:#0a1a20;--pan:#0d2129;--pan2:#112a33;--line:#1d3a44;--ink:#e8f4f2;--mut:#9cb8bd;--ok:#3ee08f;--inf:#ff5468;--sh:#4fb3ff;--rec:#b8c2d6;--hos:#ffb547}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "IBM Plex Sans Arabic",Tahoma,sans-serif;overflow-x:clip}
+h1,h2,h3,.num,.brand{font-family:"Readex Pro","IBM Plex Sans Arabic",sans-serif;letter-spacing:-.01em}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.08;margin:0;text-wrap:balance}
+h2{font-size:clamp(28px,3.6vw,40px);line-height:1.1;margin:0 0 10px;text-wrap:balance}
+h3{font-size:19px;margin:0 0 6px;line-height:1.3}
+p{margin:0 0 12px}a{color:var(--sh)}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding:clamp(36px,5vw,72px) max(4vw,16px)}
+.band.alt{background:var(--bg2);border-block:1px solid var(--line)}
+.lead{color:var(--mut);max-width:62ch;font-size:17px}
+nav{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:18px;padding:10px max(4vw,16px);flex-wrap:wrap}
+.brand{font-weight:700;font-size:19px;display:flex;align-items:center;gap:8px;color:var(--ink);text-decoration:none}
+.links{display:flex;gap:4px;flex-wrap:wrap;margin-inline-start:auto}
+.links a{color:var(--mut);text-decoration:none;padding:8px 12px;border-radius:10px;font-size:15px}
+.links a:hover,.links a:focus-visible{color:var(--ink);background:var(--pan2)}
+.pts{font-family:"Readex Pro";background:var(--pan2);border:1px solid var(--line);border-radius:99px;padding:6px 14px;font-size:14px;white-space:nowrap}
+.pts b{color:var(--ok)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:end;margin-bottom:20px}
+.hero .lead{margin:10px 0 0}
+.tag{display:inline-flex;gap:8px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--pan);border-radius:99px;padding:5px 12px;font-size:14px;color:var(--mut);white-space:nowrap}
+.chip i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:6px;vertical-align:-1px}
+.lab{display:grid;grid-template-columns:minmax(0,2fr) minmax(300px,1fr);gap:16px}
+.stage{position:relative;min-height:560px;border-radius:22px;overflow:hidden;border:1px solid var(--line);background:radial-gradient(120% 90% at 50% 0%,#12333d 0%,#071318 70%)}
+.stage canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block;touch-action:none}
+.hud{position:absolute;inset-inline:14px;top:14px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
+.hud div{background:rgba(7,19,24,.78);border:1px solid var(--line);border-radius:12px;padding:6px 12px;font-size:13px;color:var(--mut)}
+.hud b{display:block;font:600 22px/1.1 "Readex Pro";color:var(--ink)}
+.hud .i b{color:var(--inf)}.hud .s b{color:var(--ok)}.hud .r b{color:var(--rec)}.hud .h b{color:var(--hos)}
+.bar3d{position:absolute;inset-inline:14px;bottom:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);font-size:15px}
+.panel{background:var(--pan);border:1px solid var(--line);border-radius:22px;padding:18px}
+.ctl{display:grid;gap:12px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.row label{font-weight:600}
+.row output{font-family:"Readex Pro";color:var(--sh);white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--sh);height:28px}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:4px 0;cursor:pointer;font-weight:600}
+.sw small{display:block;font-weight:400;color:var(--mut);font-size:13px}
+.sw input{appearance:none;width:50px;height:28px;border-radius:99px;background:#24414b;position:relative;flex:none;cursor:pointer;transition:background .2s}
+.sw input::after{content:"";position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;background:#cfe3e6;transition:transform .2s}
+.sw input:checked{background:var(--sh)}.sw input:checked::after{transform:translateX(-22px)}
+.btn{font:600 15px "IBM Plex Sans Arabic";min-height:44px;padding:9px 16px;border-radius:12px;border:1px solid var(--line);background:var(--pan2);color:var(--ink);cursor:pointer}
+.btn:hover{border-color:var(--sh)}.btn:focus-visible,input:focus-visible,textarea:focus-visible,.links a:focus-visible{outline:2px solid var(--sh);outline-offset:2px}
+.btn.pri{background:var(--sh);color:#04161f;border-color:var(--sh)}
+.btn.ok{background:var(--ok);color:#052014;border-color:var(--ok)}
+.btn.bad{background:var(--inf);color:#2a0409;border-color:var(--inf)}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.presets .btn{flex:1 1 auto;font-size:14px}
+.presets .btn[aria-pressed=true]{border-color:var(--sh);background:#123a4a}
+.fig{position:relative;min-height:220px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px "IBM Plex Sans Arabic";fill:var(--mut)}
+.meter{height:12px;border-radius:99px;background:#1a323b;overflow:hidden}.meter span{display:block;height:100%;border-radius:99px;background:var(--hos);transition:width .3s}
+.cmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.cmp div{background:var(--pan2);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:14px;color:var(--mut)}
+.cmp b{display:block;font:600 24px/1.2 "Readex Pro";color:var(--ink)}
+.ai{margin-top:12px;border:1px dashed #2f5866;border-radius:14px;padding:12px;font-size:15px;white-space:pre-wrap;color:var(--ink);min-height:48px}
+.note{font-size:13px;color:var(--mut)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.board{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;padding:18px;border-radius:18px;margin:12px 0}
+.board.l{background:#3a1820;border:1px solid #6b2a37}.board.r{background:#12304a;border:1px solid #255b85}
+.cap{aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font:600 15px "Readex Pro";color:#062014;background:var(--ok);box-shadow:inset 0 -5px 0 rgba(0,0,0,.25),0 3px 0 rgba(0,0,0,.3);position:relative;transition:background .3s,transform .3s}
+.cap.x{background:var(--inf);color:#2a0409;transform:scale(1.06)}
+.cap .ic{position:absolute;inset:-5px;border-radius:50%;border:3px solid transparent}
+.cap.v .ic{border-color:#9fd6ff;background:rgba(159,214,255,.12)}
+.cap.m::after{content:"";position:absolute;bottom:22%;width:46%;height:20%;background:#fff;border-radius:4px;opacity:.9}
+.cap .roll{position:absolute;top:-8px;left:-8px;background:#0b1d24;color:var(--ink);border:1px solid var(--line);border-radius:8px;font-size:12px;padding:0 5px;line-height:20px}
+.tally{width:100%;border-collapse:collapse;font-size:15px}
+.tally th,.tally td{padding:8px;border-bottom:1px solid var(--line);text-align:center}
+.tally th:first-child,.tally td:first-child{text-align:start}
+.dice{font:700 34px "Readex Pro";width:60px;height:60px;border-radius:14px;background:#f2f7f6;color:#0b1d24;display:grid;place-items:center;box-shadow:0 5px 0 #8aa6ab}
+.rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.rules div{background:var(--pan2);border:1px solid var(--line);border-radius:14px;padding:12px;font-size:14px;color:var(--mut)}
+.rules b{display:block;font:600 20px "Readex Pro";color:var(--ink)}
+.quiz{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px}
+.card{background:linear-gradient(160deg,#123440,#0c2129);border:1px solid var(--line);border-radius:22px;padding:clamp(20px,3vw,32px);min-height:330px;display:flex;flex-direction:column}
+.card .q{font:600 clamp(22px,2.6vw,28px)/1.35 "Readex Pro";margin:12px 0 18px;flex:1}
+.ans{border-radius:14px;padding:14px;margin-top:14px;font-size:15px}
+.ans.good{background:rgba(62,224,143,.12);border:1px solid rgba(62,224,143,.4)}.ans.bad{background:rgba(255,84,104,.12);border:1px solid rgba(255,84,104,.4)}
+.dots{display:flex;gap:6px;flex-wrap:wrap}.dots i{width:22px;height:8px;border-radius:9px;background:#24414b}.dots i.g{background:var(--ok)}.dots i.b{background:var(--inf)}.dots i.c{background:var(--sh)}
+textarea{width:100%;font:16px "IBM Plex Sans Arabic";background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px;resize:vertical;min-height:90px}
+input[type=text]{font:16px "IBM Plex Sans Arabic";background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px;min-height:44px;width:100%}
+.kitchen{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr);gap:16px;align-items:start}
+.recipes{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.rec{background:var(--pan);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.rec svg{width:100%;height:110px;border-radius:12px;background:#0b1d24}
+.rec .ing{font-size:14px;color:var(--mut);flex:1}
+.rec.on{border-color:var(--ok);box-shadow:0 0 0 1px var(--ok) inset}
+.nut{display:grid;gap:8px}
+.nut div{display:grid;grid-template-columns:1.2em minmax(0,1fr);gap:8px;font-size:14px;color:var(--mut);padding:8px 10px;border-radius:12px;background:var(--pan2);border:1px solid var(--line)}
+.nut div b{color:var(--ink);font-weight:600}.nut div.on{border-color:rgba(62,224,143,.5)}.nut div i{width:12px;height:12px;border-radius:50%;background:#2c4a54;margin-top:6px}.nut div.on i{background:var(--ok)}
+.tasks{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,340px);gap:20px;align-items:center}
+.task{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.task span{color:var(--mut);font-size:15px}.task b{font-family:"Readex Pro";white-space:nowrap}.task.done b{color:var(--ok)}
+.badge{text-align:center}.badge svg{width:100%;max-width:300px;height:auto}
+.qr{display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px;align-items:center}
+.qr .code{background:#fff;border-radius:18px;padding:12px;width:220px;height:220px;display:grid;place-items:center}
+.qr .code svg{width:100%;height:100%}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.steps div{background:var(--pan);border:1px solid var(--line);border-radius:16px;padding:14px;font-size:15px;color:var(--mut)}
+.steps b{display:block;color:var(--ink);font-family:"Readex Pro";margin-bottom:4px}
+footer{padding:32px max(4vw,16px);border-top:1px solid var(--line);color:var(--mut);font-size:14px}
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.toast{position:fixed;bottom:18px;left:50%;transform:translate(-50%,140%);background:var(--ok);color:#052014;font-weight:600;padding:10px 18px;border-radius:99px;transition:transform .35s;z-index:50}
+.toast.show{transform:translate(-50%,0)}
+@media(max-width:980px){.lab,.kitchen,.quiz,.tasks{grid-template-columns:minmax(0,1fr)}.stage{min-height:460px}}
+@media(max-width:720px){.links{display:none}.two,.rules,.steps{grid-template-columns:minmax(0,1fr)}.hero{grid-template-columns:minmax(0,1fr)}.qr{grid-template-columns:minmax(0,1fr)}.stage{min-height:400px}.hud b{font-size:18px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+/* additions for the Astro build */
+.real{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;margin-top:12px}
+.figs div{background:var(--pan2);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:14px;color:var(--mut)}
+.figs b{display:block;font:600 clamp(20px,2.4vw,26px)/1.2 "Readex Pro";color:var(--ink);white-space:nowrap}
+select{font:16px "IBM Plex Sans Arabic";background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:8px 10px;min-height:44px}
+.vbar{display:grid;grid-template-columns:8em minmax(0,1fr) 3.5em;gap:10px;align-items:center;margin:10px 0;font-size:15px}
+.vbar .meter span{background:var(--sh)}
+.vbar b{font-family:"Readex Pro";text-align:end;white-space:nowrap}
+.verdict{display:inline-block;font:600 15px "Readex Pro";padding:3px 12px;border-radius:99px;margin-bottom:8px}
+.verdict.t{background:rgba(62,224,143,.18);color:var(--ok)}.verdict.f{background:rgba(255,84,104,.18);color:var(--inf)}.verdict.u{background:rgba(255,181,71,.18);color:var(--hos)}
+.fc{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.fc li{background:var(--pan2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px;color:var(--mut)}
+.fc li b{color:var(--ink)}
+.food{margin-top:16px}
+.food .res{display:grid;gap:8px;margin-top:10px}
+.food .item{background:var(--pan2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.food .item .tags{display:flex;gap:6px;flex-wrap:wrap}
+.food .item .tags span{background:rgba(62,224,143,.14);color:var(--ok);border-radius:99px;padding:2px 10px;font-size:13px}
+.qact{display:flex;gap:10px;flex-wrap:wrap}.qact .btn{flex:1 1 8em;font-size:17px}
+.src{font-size:13px;color:var(--mut);margin-top:8px}
+.rec .btn[aria-pressed=true]{background:var(--ok);color:#052014;border-color:var(--ok)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media(max-width:980px){.real{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.hud{gap:6px}.hud div{padding:4px 8px;font-size:12px}.hud b{font-size:16px}.bar3d .btn{min-height:40px;padding:6px 12px;font-size:14px}}

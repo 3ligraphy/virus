@@ -1,0 +1,95 @@
+---
+import { NUTRIENTS, RECIPES } from '../data/kitchen';
+const bowl = (colors: string[], bowlColor: string, seed: number) => {
+  let s = seed * 7919 + 13;
+  const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const bits = Array.from({ length: 22 }, (_, i) => {
+    const a = r() * Math.PI, d = r();
+    const x = 100 + Math.cos(a) * 62 * d, y = 58 - Math.sin(a) * 14 * d - 2;
+    return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(5 + r() * 6).toFixed(1)}" fill="${colors[i % colors.length]}"/>`;
+  }).join('');
+  return `<svg viewBox="0 0 200 110" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+    <ellipse cx="100" cy="98" rx="70" ry="8" fill="rgba(0,0,0,.35)"/>
+    <path d="M24 58 Q100 128 176 58 Z" fill="${bowlColor}"/><path d="M24 58 Q100 128 176 58" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="2"/>
+    <ellipse cx="100" cy="58" rx="76" ry="16" fill="${bowlColor}"/><ellipse cx="100" cy="58" rx="70" ry="12" fill="rgba(0,0,0,.25)"/>${bits}</svg>`;
+};
+---
+<section class="band alt" id="kitchen"><div class="wrap">
+ <h2>مطبخ المناعة: كوّن طبقك المتوازن</h2>
+ <p class="lead">اختر وصفات حتى تغطي 7 عناصر غذائية على الأقل من 8. التغذية المتوازنة تدعم وظائف المناعة الطبيعية، لكنها لا تعالج العدوى ولا تغني عن التطعيم.</p>
+ <div class="kitchen">
+  <div>
+   <div class="recipes">
+    {RECIPES.map((r, i) => (
+     <article class="rec" data-rec={r.id}>
+      <Fragment set:html={bowl(r.colors, r.bowl, i + 1)} />
+      <h3>{r.name}</h3>
+      <p class="ing">{r.ing}</p>
+      <p class="note" style="margin:0">{r.nuts.map((n) => NUTRIENTS.find((x) => x.id === n)!.name).join('، ')}</p>
+      <button class="btn" aria-pressed="false" data-add={r.id}>أضف إلى طبقي</button>
+     </article>
+    ))}
+   </div>
+   <div class="panel food">
+    <h3>ابحث عن مكوّن</h3>
+    <p class="note">اكتب اسم مكوّن أو منتج (بالعربية أو الإنجليزية) لنعرض عناصره الغذائية من قاعدة Open Food Facts المفتوحة.</p>
+    <form id="foodF" class="btns"><label for="foodQ" class="sr">المكوّن</label><input type="text" id="foodQ" placeholder="مثال: عدس، lentils، yogurt" style="flex:1"><button class="btn pri">ابحث</button></form>
+    <div class="res" id="foodR" aria-live="polite"></div>
+   </div>
+  </div>
+  <div class="panel" style="position:sticky;top:80px"><div class="row"><h3>عناصر طبقك</h3><span class="chip" id="nutC">0 من 8</span></div>
+   <div class="nut" id="nut">{NUTRIENTS.map((n) => <div data-nut={n.id}><i></i><span><b>{n.name}</b><br>{n.role}</span></div>)}</div>
+  </div>
+ </div>
+</div></section>
+<script>
+  import { NUTRIENTS, RECIPES, type Nut } from '../data/kitchen';
+  import { complete } from '../lib/points';
+  import { esc, getJSON, safeUrl } from '../lib/net';
+
+  const chosen = new Set<string>();
+  const extra = new Map<string, Nut[]>(); // ingredients added from the search
+  function refresh() {
+    const have = new Set<Nut>();
+    chosen.forEach((id) => RECIPES.find((r) => r.id === id)?.nuts.forEach((n) => have.add(n)));
+    extra.forEach((ns) => ns.forEach((n) => have.add(n)));
+    document.querySelectorAll<HTMLElement>('[data-nut]').forEach((el) => el.classList.toggle('on', have.has(el.dataset.nut as Nut)));
+    document.getElementById('nutC')!.textContent = `${have.size} من ${NUTRIENTS.length}`;
+    if (have.size >= 7) complete('plate');
+  }
+  document.querySelectorAll<HTMLButtonElement>('[data-add]').forEach((b) => b.addEventListener('click', () => {
+    const id = b.dataset.add!;
+    if (chosen.has(id)) chosen.delete(id); else chosen.add(id);
+    const on = chosen.has(id);
+    b.setAttribute('aria-pressed', String(on)); b.textContent = on ? 'في طبقك ✓' : 'أضف إلى طبقي';
+    b.closest('.rec')!.classList.toggle('on', on);
+    refresh();
+  }));
+
+  interface Item { name: string; brand: string; protein: number; fiber: number; kcal: number; nuts: Nut[]; url: string }
+  const res = document.getElementById('foodR')!;
+  const nm = (id: Nut) => NUTRIENTS.find((n) => n.id === id)?.name ?? id;
+  let found: Item[] = [];
+  document.getElementById('foodF')!.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const q = (document.getElementById('foodQ') as HTMLInputElement).value.trim();
+    if (q.length < 2) return;
+    res.innerHTML = '<p class="note">جارٍ البحث…</p>';
+    try {
+      found = (await getJSON<{ items: Item[] }>(`/api/food?q=${encodeURIComponent(q)}`, 15000)).items;
+      if (!found.length) { res.innerHTML = '<p class="note">لا توجد نتائج. جرّب اسمًا آخر أو بالإنجليزية.</p>'; return; }
+      res.innerHTML = found.map((it, i) => {
+        const u = safeUrl(it.url);
+        return `<div class="item"><span><b>${esc(it.name)}</b>${it.brand ? ` · ${esc(it.brand)}` : ''}<br><span class="note">لكل 100 غ: بروتين ${it.protein.toFixed(1)} غ، ألياف ${it.fiber.toFixed(1)} غ${it.kcal ? `، ${Math.round(it.kcal)} سعرة` : ''}${u ? ` · <a href="${esc(u)}" target="_blank" rel="noopener">المصدر</a>` : ''}</span></span>
+          <span class="tags">${it.nuts.length ? it.nuts.map((n) => `<span>${esc(nm(n))}</span>`).join('') : '<span style="background:none;color:var(--mut)">لا عناصر بارزة مسجلة</span>'}</span>
+          ${it.nuts.length ? `<button class="btn" data-food="${i}">أضف</button>` : ''}</div>`;
+      }).join('') + '<p class="note">البيانات يضيفها متطوعون وقد تكون ناقصة. «بارز» يعني 15% على الأقل من الاحتياج اليومي في 100 غ.</p>';
+      res.querySelectorAll<HTMLButtonElement>('[data-food]').forEach((b) => b.addEventListener('click', () => {
+        const it = found[+b.dataset.food!]; extra.set(it.name, it.nuts); b.textContent = 'أُضيف ✓'; b.disabled = true; refresh();
+      }));
+    } catch {
+      res.innerHTML = '<p class="note">قاعدة Open Food Facts غير متاحة الآن. جرّب لاحقًا.</p>';
+    }
+  });
+  refresh();
+</script>
